@@ -12,6 +12,8 @@ export function ChangePassword(arg1:number,arg2:string,arg3:string):Promise<void
 
 export function CheckEnvironment():Promise<main.EnvStatus>;
 
+export function CheckForUpdate():Promise<main.UpdateInfo>;
+
 export function ConfigureRoot(arg1:number,arg2:main.ConfigureRootRequest):Promise<main.ConfigureRootResult>;
 
 export function CreateBackup(arg1:main.BackupRequest):Promise<main.BackupRecord>;
@@ -44,6 +46,10 @@ export function DropDatabase(arg1:number,arg2:string):Promise<void>;
 
 export function DropLogin(arg1:number,arg2:string):Promise<void>;
 
+export function GenerateDevCertificate(arg1:main.DevCertRequest):Promise<main.DevCertResult>;
+
+export function GetAppVersion():Promise<string>;
+
 export function GetLoginPassword(arg1:number,arg2:string):Promise<string>;
 
 export function GetMcpInfo():Promise<main.McpInfo>;
@@ -62,6 +68,8 @@ export function GetSftpHostFingerprints(arg1:number):Promise<Array<string>>;
 
 export function GetSftpHostKeys(arg1:number):Promise<Array<string>>;
 
+export function GetUpdateSettings():Promise<main.UpdateSettings>;
+
 export function ImportContainer(arg1:main.ImportContainerRequest):Promise<main.Server>;
 
 export function ImportSftpContainer(arg1:string):Promise<main.SftpService>;
@@ -69,6 +77,8 @@ export function ImportSftpContainer(arg1:string):Promise<main.SftpService>;
 export function InspectBackup(arg1:number,arg2:string):Promise<main.BackupInfo>;
 
 export function InspectCertFile(arg1:string,arg2:string):Promise<main.CertFileInfo>;
+
+export function InstallUpdate(arg1:string):Promise<void>;
 
 export function ListBackups(arg1:number):Promise<Array<main.BackupRecord>>;
 
@@ -140,6 +150,8 @@ export function SetSftpFolderAccess(arg1:number,arg2:string,arg3:string,arg4:str
 
 export function SetSftpUserPassword(arg1:number,arg2:string,arg3:string):Promise<void>;
 
+export function SetUpdateCheckOnStartup(arg1:boolean):Promise<void>;
+
 export function SftpServiceLogs(arg1:number,arg2:number):Promise<string>;
 
 export function SftpServiceStatus(arg1:number):Promise<main.ServerStatus>;
@@ -147,6 +159,8 @@ export function SftpServiceStatus(arg1:number):Promise<main.ServerStatus>;
 export function StartServer(arg1:number):Promise<void>;
 
 export function StartSftpService(arg1:number):Promise<void>;
+
+export function StartupUpdateCheck():Promise<main.UpdateInfo>;
 
 export function StopServer(arg1:number):Promise<void>;
 

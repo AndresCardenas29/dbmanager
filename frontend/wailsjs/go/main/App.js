@@ -22,6 +22,10 @@ export function CheckEnvironment() {
   return window['go']['main']['App']['CheckEnvironment']();
 }
 
+export function CheckForUpdate() {
+  return window['go']['main']['App']['CheckForUpdate']();
+}
+
 export function ConfigureRoot(arg1, arg2) {
   return window['go']['main']['App']['ConfigureRoot'](arg1, arg2);
 }
@@ -86,6 +90,14 @@ export function DropLogin(arg1, arg2) {
   return window['go']['main']['App']['DropLogin'](arg1, arg2);
 }
 
+export function GenerateDevCertificate(arg1) {
+  return window['go']['main']['App']['GenerateDevCertificate'](arg1);
+}
+
+export function GetAppVersion() {
+  return window['go']['main']['App']['GetAppVersion']();
+}
+
 export function GetLoginPassword(arg1, arg2) {
   return window['go']['main']['App']['GetLoginPassword'](arg1, arg2);
 }
@@ -122,6 +134,10 @@ export function GetSftpHostKeys(arg1) {
   return window['go']['main']['App']['GetSftpHostKeys'](arg1);
 }
 
+export function GetUpdateSettings() {
+  return window['go']['main']['App']['GetUpdateSettings']();
+}
+
 export function ImportContainer(arg1) {
   return window['go']['main']['App']['ImportContainer'](arg1);
 }
@@ -136,6 +152,10 @@ export function InspectBackup(arg1, arg2) {
 
 export function InspectCertFile(arg1, arg2) {
   return window['go']['main']['App']['InspectCertFile'](arg1, arg2);
+}
+
+export function InstallUpdate(arg1) {
+  return window['go']['main']['App']['InstallUpdate'](arg1);
 }
 
 export function ListBackups(arg1) {
@@ -278,6 +298,10 @@ export function SetSftpUserPassword(arg1, arg2, arg3) {
   return window['go']['main']['App']['SetSftpUserPassword'](arg1, arg2, arg3);
 }
 
+export function SetUpdateCheckOnStartup(arg1) {
+  return window['go']['main']['App']['SetUpdateCheckOnStartup'](arg1);
+}
+
 export function SftpServiceLogs(arg1, arg2) {
   return window['go']['main']['App']['SftpServiceLogs'](arg1, arg2);
 }
@@ -292,6 +316,10 @@ export function StartServer(arg1) {
 
 export function StartSftpService(arg1) {
   return window['go']['main']['App']['StartSftpService'](arg1);
+}
+
+export function StartupUpdateCheck() {
+  return window['go']['main']['App']['StartupUpdateCheck']();
 }
 
 export function StopServer(arg1) {

@@ -14,6 +14,8 @@ import SftpImportPage from './pages/sftp/SftpImportPage'
 import SftpServicePage from './pages/sftp/SftpServicePage'
 import CertP12Page from './pages/cert/CertP12Page'
 import CertVerifyPage from './pages/cert/CertVerifyPage'
+import CertDevPage from './pages/cert/CertDevPage'
+import UpdatePrompt from './components/UpdateParts'
 import CertHistoryPage from './pages/cert/CertHistoryPage'
 
 function Router() {
@@ -29,6 +31,7 @@ function Router() {
     case 'sftp': return <SftpServicePage key={view.id} id={view.id} tab={view.tab}/>
     case 'certP12': return <CertP12Page/>
     case 'certVerify': return <CertVerifyPage/>
+    case 'certDev': return <CertDevPage/>
     case 'certHistory': return <CertHistoryPage/>
     case 'history': return <HistoryPage/>
     case 'settings': return <SettingsPage/>
@@ -46,6 +49,7 @@ export default function App() {
             <div className="mx-auto max-w-6xl p-6"><Router/></div>
           </main>
         </div>
+        <UpdatePrompt/>
       </AppProvider>
     </ToastProvider>
   )

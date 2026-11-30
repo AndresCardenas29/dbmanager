@@ -2,6 +2,7 @@ import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useS
 import {api, type EnvStatus, type Server, type ServerStatus} from './api'
 import {useInterval} from './hooks/useInterval'
 import {api2, type SftpService} from './api/v2'
+import {apiUpdate, type UpdateInfo} from './api/update'
 import {useTheme, type ThemePref} from './hooks/useTheme'
 
 export type TabKey = 'summary' | 'databases' | 'users' | 'permissions' | 'schemas' | 'backups' | 'restores' | 'logs' | 'config'
@@ -11,7 +12,7 @@ export type View =
   | {page: 'server'; id: number; tab?: TabKey; restoreFile?: string}
   | {page: 'new'} | {page: 'import'} | {page: 'remote'}
   | {page: 'sftpNew'} | {page: 'sftpImport'} | {page: 'sftp'; id: number; tab?: SftpTab}
-  | {page: 'certP12'} | {page: 'certVerify'} | {page: 'certHistory'}
+  | {page: 'certP12'} | {page: 'certVerify'} | {page: 'certHistory'} | {page: 'certDev'}
   | {page: 'history'} | {page: 'settings'} | {page: 'mcp'}
 
 interface AppCtx {
@@ -29,7 +30,17 @@ interface AppCtx {
   recheckEnv: () => Promise<void>
   theme: ThemePref
   setTheme: (t: ThemePref) => void
+  appVersion: string
+  /** Última información de actualización conocida (inicio o búsqueda manual). */
+  updateInfo: UpdateInfo | null
+  setUpdateInfo: (i: UpdateInfo) => void
+  /** true si el aviso de inicio está pendiente de mostrarse. */
+  updatePromptOpen: boolean
+  dismissUpdatePrompt: () => void
 }
+
+// Evita repetir la consulta de inicio (StrictMode monta dos veces en desarrollo).
+let startupCheckStarted = false
 
 const Ctx = createContext<AppCtx>(null as never)
 export const useApp = () => useContext(Ctx)
@@ -46,6 +57,9 @@ export function AppProvider({children}: {children: ReactNode}) {
   const [env, setEnv] = useState<EnvStatus | null>(null)
   const [envError, setEnvError] = useState('')
   const {pref, set} = useTheme()
+  const [appVersion, setAppVersion] = useState('')
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
+  const [updatePromptOpen, setPromptOpen] = useState(false)
   const serversRef = useRef<Server[]>([])
   serversRef.current = servers
 
@@ -94,12 +108,20 @@ export function AppProvider({children}: {children: ReactNode}) {
   }, [])
 
   useEffect(() => { void refresh(); void recheckEnv() }, [refresh, recheckEnv])
+  useEffect(() => {
+    void apiUpdate.appVersion().then(setAppVersion).catch(() => {})
+    if (startupCheckStarted) return
+    startupCheckStarted = true
+    // Una sola consulta al abrir; los errores (sin red, límite de GitHub) se ignoran en silencio.
+    apiUpdate.startupCheck().then(i => { setUpdateInfo(i); if (i.available) setPromptOpen(true) }).catch(() => {})
+  }, [])
   useInterval(() => { void pollStatuses(serversRef.current); void pollSftp(sftpRef.current) }, 10000)
 
   const value = useMemo<AppCtx>(() => ({
     view, go: setView, servers, serversLoaded, serversError, statuses, sftpServices, sftpStatuses, refresh, env, envError, recheckEnv,
-    theme: pref, setTheme: set,
-  }), [view, servers, serversLoaded, serversError, statuses, sftpServices, sftpStatuses, refresh, env, envError, recheckEnv, pref, set])
+    theme: pref, setTheme: set, appVersion, updateInfo, setUpdateInfo, updatePromptOpen,
+    dismissUpdatePrompt: () => setPromptOpen(false),
+  }), [view, servers, serversLoaded, serversError, statuses, sftpServices, sftpStatuses, refresh, env, envError, recheckEnv, pref, set, appVersion, updateInfo, updatePromptOpen])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

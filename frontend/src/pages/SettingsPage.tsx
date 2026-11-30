@@ -1,10 +1,12 @@
 import {useEffect, useState} from 'react'
-import {FolderOpen, Save} from 'lucide-react'
-import {api} from '../api'
+import {ExternalLink, FolderOpen, RefreshCw, Save} from 'lucide-react'
+import {api, errMsg} from '../api'
+import {apiUpdate} from '../api/update'
+import {openExternal, ReleaseNotes, UpdateInstaller} from '../components/UpdateParts'
 import {useApp} from '../store'
 import {useAsync} from '../hooks/useAsync'
 import {useToast} from '../components/Toast'
-import {Button, Card, ErrorBanner, Field, Input, Notice, PageHeader, PasswordInput, Select, Spinner, Table, Td, Th} from '../components/ui'
+import {Button, Card, Checkbox, ErrorBanner, Field, Input, Notice, PageHeader, PasswordInput, Select, Spinner, Table, Td, Th} from '../components/ui'
 import type {ThemePref} from '../hooks/useTheme'
 
 // Usuario root predeterminado: el administrador que Andres Tools crea en cada servicio nuevo.
@@ -43,6 +45,52 @@ function RootDefaultsCard() {
   )
 }
 
+function UpdatesCard() {
+  const toast = useToast()
+  const {appVersion, updateInfo: info, setUpdateInfo} = useApp()
+  const cfg = useAsync(() => apiUpdate.getSettings(), [])
+  const [onStart, setOnStart] = useState(true)
+  const [checking, setChecking] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => { if (cfg.data) setOnStart(cfg.data.checkOnStartup) }, [cfg.data])
+
+  const toggle = async (v: boolean) => {
+    setOnStart(v)
+    try { await apiUpdate.setCheckOnStartup(v); toast.success(v ? 'Se buscarán actualizaciones al iniciar.' : 'No se buscarán actualizaciones al iniciar.') }
+    catch (e) { setOnStart(!v); toast.error(e) }
+  }
+  const check = async () => {
+    setChecking(true); setError('')
+    try { setUpdateInfo(await apiUpdate.check()) } catch (e) { setError(errMsg(e)) } finally { setChecking(false) }
+  }
+
+  return (
+    <Card title="Actualizaciones">
+      <div className="space-y-4">
+        <p className="text-sm">Versión actual: <b>{appVersion || info?.currentVersion || '...'}</b></p>
+        <ErrorBanner message={cfg.error} onRetry={() => void cfg.reload()}/>
+        <Checkbox checked={onStart} onChange={e => void toggle(e.target.checked)} label="¿Buscar actualizaciones al iniciar?"
+          hint="Se consulta una sola vez al abrir la app. Nunca se instala nada sin tu confirmación."/>
+        <div><Button icon={<RefreshCw size={15}/>} loading={checking} onClick={check}>Buscar actualización</Button></div>
+        <ErrorBanner message={error}/>
+        {info?.checked && !checking && (info.available ? (
+          <div className="space-y-3 rounded-md border border-line p-3">
+            <p className="text-sm">Hay una nueva versión <b>{info.latestVersion}</b> (tienes {info.currentVersion}).</p>
+            <ReleaseNotes notes={info.releaseNotes}/>
+            {info.releaseUrl && (
+              <button type="button" onClick={() => openExternal(info.releaseUrl)} className="inline-flex items-center gap-1 text-sm text-accent hover:underline">
+                Ver notas de la versión <ExternalLink size={13}/>
+              </button>
+            )}
+            <UpdateInstaller info={info}/>
+          </div>
+        ) : <Notice tone="accent">Ya tienes la última versión ({info.currentVersion}).</Notice>)}
+        {info && !info.checked && !info.available && <p className="text-xs text-muted">{info.installNote || 'Aún no se ha consultado si hay una versión nueva.'}</p>}
+      </div>
+    </Card>
+  )
+}
+
 export default function SettingsPage() {
   const toast = useToast()
   const {theme, setTheme} = useApp()
@@ -72,6 +120,7 @@ export default function SettingsPage() {
               <option value="system">Automático (según el sistema)</option><option value="light">Claro</option><option value="dark">Oscuro</option></Select>}
           </Field>
         </Card>
+        <UpdatesCard/>
         <Card title="Backups">
           <Field label="Carpeta predeterminada para backups" hint="Se propone al crear un backup. Vacío = la última carpeta usada.">
             {id => <div className="flex gap-2">

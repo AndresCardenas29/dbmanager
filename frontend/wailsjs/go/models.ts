@@ -485,6 +485,90 @@ export namespace main {
 	        this.system = source["system"];
 	    }
 	}
+	export class DevCertRequest {
+	    commonName: string;
+	    sans: string[];
+	    organization: string;
+	    validDays: number;
+	    keyType: string;
+	    withCa: boolean;
+	    outputDir: string;
+	    baseName: string;
+	    alias: string;
+	    password: string;
+	    overwrite: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new DevCertRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.commonName = source["commonName"];
+	        this.sans = source["sans"];
+	        this.organization = source["organization"];
+	        this.validDays = source["validDays"];
+	        this.keyType = source["keyType"];
+	        this.withCa = source["withCa"];
+	        this.outputDir = source["outputDir"];
+	        this.baseName = source["baseName"];
+	        this.alias = source["alias"];
+	        this.password = source["password"];
+	        this.overwrite = source["overwrite"];
+	    }
+	}
+	export class GeneratedFile {
+	    kind: string;
+	    path: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new GeneratedFile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.path = source["path"];
+	    }
+	}
+	export class DevCertResult {
+	    files: GeneratedFile[];
+	    certificate: CertSummary;
+	    ca?: CertSummary;
+	    verification: Pkcs12Verification;
+	    warnings: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new DevCertResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.files = this.convertValues(source["files"], GeneratedFile);
+	        this.certificate = this.convertValues(source["certificate"], CertSummary);
+	        this.ca = this.convertValues(source["ca"], CertSummary);
+	        this.verification = this.convertValues(source["verification"], Pkcs12Verification);
+	        this.warnings = source["warnings"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class EnvStatus {
 	    dockerAvailable: boolean;
 	    dockerVersion: string;
@@ -1286,6 +1370,52 @@ export namespace main {
 		    }
 		    return a;
 		}
+	}
+	export class UpdateInfo {
+	    currentVersion: string;
+	    latestVersion: string;
+	    available: boolean;
+	    releaseName: string;
+	    releaseNotes: string;
+	    releaseUrl: string;
+	    publishedAt: string;
+	    assetName: string;
+	    assetSize: number;
+	    canInstall: boolean;
+	    installNote: string;
+	    checked: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new UpdateInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.currentVersion = source["currentVersion"];
+	        this.latestVersion = source["latestVersion"];
+	        this.available = source["available"];
+	        this.releaseName = source["releaseName"];
+	        this.releaseNotes = source["releaseNotes"];
+	        this.releaseUrl = source["releaseUrl"];
+	        this.publishedAt = source["publishedAt"];
+	        this.assetName = source["assetName"];
+	        this.assetSize = source["assetSize"];
+	        this.canInstall = source["canInstall"];
+	        this.installNote = source["installNote"];
+	        this.checked = source["checked"];
+	    }
+	}
+	export class UpdateSettings {
+	    checkOnStartup: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new UpdateSettings(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.checkOnStartup = source["checkOnStartup"];
+	    }
 	}
 	export class UpdateServerRequest {
 	    name: string;
