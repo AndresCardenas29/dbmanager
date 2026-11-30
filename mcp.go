@@ -17,8 +17,7 @@ import (
 )
 
 const (
-	mcpServerName    = "andres-tools"
-	mcpServerVersion = "1.0.0"
+	mcpServerName = "andres-tools"
 
 	settingMcpEnabled         = "mcpEnabled"
 	settingMcpMode            = "mcpMode"
@@ -178,7 +177,7 @@ func mcpProbe(exe string) McpTestResult {
 
 // newMcpServer construye el servidor MCP con todas las herramientas del registro.
 func newMcpServer(a *App) *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: mcpServerName, Version: mcpServerVersion}, &mcp.ServerOptions{
+	s := mcp.NewServer(&mcp.Implementation{Name: mcpServerName, Version: appVersion}, &mcp.ServerOptions{
 		Instructions: "Andres Tools: administra servidores SQL Server/PostgreSQL y servicios SFTP. Lea el recurso " + mcpGuideURI +
 			" para entender el modelo de permisos. Si una herramienta indica que MCP está desactivado o en solo lectura, pida al usuario cambiarlo en Andres Tools > MCP.",
 	})

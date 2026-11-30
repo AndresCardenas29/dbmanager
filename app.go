@@ -37,6 +37,8 @@ type App struct {
 
 	svcOnce sync.Once
 
+	upd updateState // actualizador (app_update.go)
+
 	sftpOnce sync.Once
 	sftpMgr  *sftp.Manager
 	svc      *services.Services
@@ -56,6 +58,7 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.store, a.initErr = store.Open()
+	go cleanupOldUpdates() // restos de actualizaciones anteriores (*.old); sin red
 }
 
 func (a *App) shutdown(ctx context.Context) {

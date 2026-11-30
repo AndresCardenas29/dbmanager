@@ -1,8 +1,11 @@
 name: build
 
 # Compila Andres Tools para Windows, macOS y Linux.
-# - push a main / pull request: compila, prueba y deja los ejecutables como artifacts.
-# - tag v* (p. ej. v1.0.0): además publica una Release de GitHub con los ejecutables.
+# - pull request: compila, prueba y deja los ejecutables como artifacts (versión 0.0.0-dev).
+# - push a main: además publica una Release de GitHub con el tag v1.1.<run_number>.
+# - tag v* (p. ej. v1.0.0): además publica una Release de GitHub con la versión del tag.
+# La versión se inyecta con -ldflags "-X main.appVersion=..." y la usa el actualizador de la app.
+# Cada release incluye SHA256SUMS.txt, que la app verifica antes de instalar.
 on:
   push:
     branches: [main]
@@ -18,8 +21,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  version:
+    name: Calcular versión
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          elif [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            VERSION="1.1.${GITHUB_RUN_NUMBER}"
+          else
+            VERSION="0.0.0-dev"
+          fi
+          echo "Versión: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.name }}
+    needs: version
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
@@ -68,8 +93,19 @@ jobs:
       - name: Instalar Wails
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
+      # productVersion alimenta los metadatos de Windows y el instalador NSIS; solo si es numérica (x.y.z).
+      - name: Versión en wails.json
+        shell: bash
+        run: |
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            sed -i.bak -E "s/(\"productVersion\": *\")[^\"]*\"/\1${VERSION}\"/" wails.json
+            rm -f wails.json.bak
+          fi
+          grep productVersion wails.json
+
       - name: Compilar
-        run: wails build -clean -platform ${{ matrix.platform }} ${{ matrix.extra }}
+        shell: bash
+        run: wails build -clean -platform ${{ matrix.platform }} ${{ matrix.extra }} -ldflags "-X main.appVersion=$VERSION"
 
       # Después de compilar: el paquete principal embebe frontend/dist.
       # -short omite las pruebas que compilan y lanzan el ejecutable; las de integración
@@ -108,8 +144,8 @@ jobs:
 
   release:
     name: Publicar release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,8 +155,19 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # Sumas SHA-256 de todos los archivos (la app las verifica antes de instalar).
+      - name: SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          sha256sum * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
       - uses: softprops/action-gh-release@v2
         with:
-          name: Andres Tools ${{ github.ref_name }}
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Andres Tools v${{ needs.version.outputs.version }}
+          make_latest: true
           generate_release_notes: true
           files: dist/*

@@ -167,3 +167,32 @@ type SftpFolder struct {
 	Access    []SftpFolderAccess `json:"access"`
 	CreatedAt string             `json:"createdAt"`
 }
+
+// ---------- Certificado genérico de pruebas ----------
+
+type DevCertRequest struct {
+	CommonName   string   `json:"commonName"`   // por defecto "localhost"
+	SANs         []string `json:"sans"`         // DNS o IP; por defecto localhost, 127.0.0.1, ::1
+	Organization string   `json:"organization"` // por defecto "Andres Tools Dev"
+	ValidDays    int      `json:"validDays"`    // por defecto 365; rango 1..825
+	KeyType      string   `json:"keyType"`      // ecdsa-p256 (defecto) | rsa-2048 | rsa-4096
+	WithCA       bool     `json:"withCa"`       // true: crea una CA raíz de desarrollo que firma el certificado
+	OutputDir    string   `json:"outputDir"`    // obligatorio, debe existir
+	BaseName     string   `json:"baseName"`     // por defecto derivado del CN
+	Alias        string   `json:"alias"`        // alias del .p12; por defecto el BaseName
+	Password     string   `json:"password"`     // contraseña del .p12 (mín. 6, requisito de keytool)
+	Overwrite    bool     `json:"overwrite"`
+}
+
+type GeneratedFile struct {
+	Kind string `json:"kind"` // key | cert | fullchain | caCert | caKey | p12
+	Path string `json:"path"`
+}
+
+type DevCertResult struct {
+	Files        []GeneratedFile    `json:"files"`
+	Certificate  CertSummary        `json:"certificate"`
+	CA           *CertSummary       `json:"ca"` // null si no hay CA
+	Verification Pkcs12Verification `json:"verification"`
+	Warnings     []string           `json:"warnings"`
+}
