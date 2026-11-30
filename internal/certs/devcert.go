@@ -313,6 +313,16 @@ func GenerateDev(ctx context.Context, req DevCertRequest) (DevCertResult, error)
 	if err != nil {
 		return res, err
 	}
+	// Si algo falla a partir de aquí, se borran los archivos ya escritos para no dejar un juego incompleto.
+	complete := false
+	defer func() {
+		if !complete {
+			for _, f := range res.Files {
+				_ = os.Remove(f.Path)
+			}
+			res.Files = nil
+		}
+	}()
 	if err := writeSecret(keyP, keyPEM); err != nil {
 		return res, err
 	}
@@ -357,7 +367,8 @@ func GenerateDev(ctx context.Context, req DevCertRequest) (DevCertResult, error)
 	if req.WithCA {
 		res.Warnings = append(res.Warnings, "Para que el navegador o el sistema confíen en este certificado, instale "+filepath.Base(caCrtP)+" como autoridad raíz de confianza. Es solo para desarrollo: no la use en producción.")
 	} else {
-		res.Warnings = append(res.Warnings, "Certificado autofirmado: los clientes no confiarán en él salvo que lo importen manualmente. Es solo para pruebas.")
+		res.Warnings = append(res.Warnings, "Certificado autofirmado: los clientes no confiarán en él salvo que lo importen manualmente. Es solo para pruebas. Si un cliente lo rechaza por ser CA, genere con la opción de CA de desarrollo.")
 	}
+	complete = true
 	return res, nil
 }

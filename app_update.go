@@ -28,6 +28,7 @@ type updateState struct {
 	startErr  error
 
 	installMu sync.Mutex // evita dos instalaciones simultáneas
+	initMu    sync.Mutex // protege la inicialización perezosa de abajo
 
 	// Inyectables en pruebas; los valores por defecto se rellenan en state().
 	client   *updater.Client
@@ -41,6 +42,8 @@ type updateState struct {
 
 func (a *App) updState() *updateState {
 	u := &a.upd
+	u.initMu.Lock()
+	defer u.initMu.Unlock()
 	if u.client == nil {
 		u.client = updater.NewClient()
 	}

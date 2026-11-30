@@ -32,7 +32,7 @@ export default function CertDevPage() {
   const baseName = base.trim() || (cnTrim.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[_.]+|[_.]+$/g, '') || 'localhost')
   const daysNum = Number(days)
   const daysOk = Number.isInteger(daysNum) && daysNum >= 1 && daysNum <= 825
-  const pwOk = pw.length >= 4
+  const pwOk = [...pw].length >= 6
   const ready = cnTrim && daysOk && pwOk && dir
 
   const pick = async () => {
@@ -92,7 +92,7 @@ export default function CertDevPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Nombre base" hint={`Vacío = «${baseName}». Genera ${baseName}.key, .crt y .p12.`}>{id => <Input id={id} value={base} onChange={e => setBase(e.target.value)} placeholder={baseName}/>}</Field>
               <Field label="Alias del .p12" hint="Vacío = el nombre base.">{id => <Input id={id} value={alias} onChange={e => setAlias(e.target.value)} placeholder={baseName}/>}</Field>
-              <Field label="Contraseña del .p12" hint="Mínimo 4 caracteres.">{id => <PasswordInput id={id} value={pw} onChange={setPw}/>}</Field>
+              <Field label="Contraseña del .p12" hint="Mínimo 6 caracteres.">{id => <PasswordInput id={id} value={pw} onChange={setPw}/>}</Field>
             </div>
             <Checkbox checked={overwrite} onChange={e => setOverwrite(e.target.checked)} label="Sobrescribir archivos existentes" hint="Si no, se rechaza la operación cuando algún archivo ya existe."/>
             <ErrorBanner message={error}/>

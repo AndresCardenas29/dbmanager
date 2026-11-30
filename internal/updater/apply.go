@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -134,17 +133,8 @@ func CleanupOld(exePath string) {
 	if resolved, err := filepath.EvalSymlinks(exePath); err == nil {
 		exePath = resolved
 	}
-	base := filepath.Base(exePath)
-	dir := filepath.Dir(exePath)
 	for _, suf := range []string{".old", ".new"} {
 		os.Remove(exePath + suf)
-	}
-	if runtime.GOOS == "windows" {
-		if m, _ := filepath.Glob(filepath.Join(dir, strings.TrimSuffix(base, filepath.Ext(base))+"*.old")); m != nil {
-			for _, f := range m {
-				os.Remove(f)
-			}
-		}
 	}
 	if app, ok := AppBundleFromExe(exePath); ok {
 		os.RemoveAll(app + ".old")
