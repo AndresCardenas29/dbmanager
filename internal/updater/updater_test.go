@@ -221,7 +221,12 @@ func TestPlanFor(t *testing.T) {
 	os.MkdirAll(app, 0o755)
 	dexe := filepath.Join(app, "andres-tools")
 	os.WriteFile(dexe, nil, 0o755)
-	if p := PlanFor("darwin", "arm64", dexe); !p.CanInstall || p.AppPath != filepath.Join(dir, "andres-tools.app") || p.AssetName != AssetDarwinZip {
+	// PlanFor resuelve symlinks (macOS: /var -> /private/var; Windows: nombres cortos 8.3), así que se compara con la ruta resuelta.
+	wantApp, err := filepath.EvalSymlinks(filepath.Join(dir, "andres-tools.app"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := PlanFor("darwin", "arm64", dexe); !p.CanInstall || p.AppPath != wantApp || p.AssetName != AssetDarwinZip {
 		t.Fatalf("%+v", p)
 	}
 }
