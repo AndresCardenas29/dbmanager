@@ -226,10 +226,7 @@ func (a *App) InstallUpdate(requestID string) (err error) {
 	if err != nil {
 		return err
 	}
-	// El instalador de Windows se ejecuta desde su carpeta temporal después de cerrar la app: no se borra.
-	if plan.Mode != updater.ModeWindowsInstaller {
-		defer staged.Cleanup()
-	}
+	defer staged.Cleanup()
 	a.emitUpdate(requestID, 95, "Instalando…", false, false)
 	if err := staged.Apply(); err != nil {
 		return err

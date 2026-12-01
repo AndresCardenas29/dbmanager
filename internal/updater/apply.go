@@ -1,6 +1,8 @@
 package updater
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -8,6 +10,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
+
+	"dbmanager/internal/procutil"
 )
 
 // Todo lo que modifica el sistema (reemplazar ejecutables, relanzar) vive en este archivo.
@@ -84,39 +89,116 @@ func ReplaceBundle(newApp, appPath string) error {
 	return nil
 }
 
-// Apply instala la versión preparada. Para el instalador de Windows no hace nada (lo ejecuta Relaunch).
+// Apply instala la versión preparada. En Windows, si la carpeta no es escribible, ejecuta el exe nuevo
+// como ayudante elevado (UAC) que hace el reemplazo. Tras instalar en Windows verifica que el destino
+// quedó con el contenido descargado; si no, devuelve error.
 func (s *Staged) Apply() error {
 	switch s.Plan.Mode {
 	case ModeLinuxBinary:
 		return ReplaceFile(s.Path, s.Plan.ExePath, false)
 	case ModeWindowsPortable:
-		return ReplaceFile(s.Path, s.Plan.ExePath, true)
+		if s.Plan.Elevate {
+			result := filepath.Join(filepath.Dir(s.Path), "apply-result.txt")
+			if err := runElevatedHelper(s.Path, s.Plan.ExePath, result); err != nil {
+				return err
+			}
+		} else if err := ReplaceFile(s.Path, s.Plan.ExePath, true); err != nil {
+			return err
+		}
+		return verifySameFile(s.Path, s.Plan.ExePath)
 	case ModeDarwinApp:
 		return ReplaceBundle(s.Path, s.Plan.AppPath)
-	case ModeWindowsInstaller:
-		return nil
 	}
 	return errors.New("modo de instalación desconocido")
 }
 
-func psQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+func fileSHA256(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
 
-// Relaunch lanza la versión nueva (o el instalador) sin esperar. Debe llamarse tras Apply.
+// verifySameFile comprueba que dst tiene exactamente el contenido de src.
+func verifySameFile(src, dst string) error {
+	want, err := fileSHA256(src)
+	if err != nil {
+		return err
+	}
+	got, err := fileSHA256(dst)
+	if err != nil {
+		return fmt.Errorf("no se pudo verificar la app actualizada: %w", err)
+	}
+	if got != want {
+		return errors.New("la app no se actualizó: el ejecutable instalado sigue siendo la versión anterior")
+	}
+	return nil
+}
+
+// ApplyHelper es lo que hace el modo ayudante "--apply-update": reemplaza dst (que debe existir) por una
+// copia de src, apartando el actual a dst+".old", con reintentos breves por si un antivirus bloquea el
+// archivo. Si falla, dst queda como estaba.
+func ApplyHelper(src, dst string) error {
+	if err := validateHelperDst(src, dst); err != nil {
+		return err
+	}
+	return applyHelper(src, dst, 20, 500*time.Millisecond)
+}
+
+// validateHelperDst limita lo que el ayudante (que corre con permisos elevados) puede sobrescribir:
+// una ruta absoluta a un .exe existente, regular (no enlace) y distinto del origen.
+func validateHelperDst(src, dst string) error {
+	if !filepath.IsAbs(dst) || !strings.EqualFold(filepath.Ext(dst), ".exe") {
+		return fmt.Errorf("destino no válido para actualizar: %s", dst)
+	}
+	fi, err := os.Lstat(dst)
+	if err != nil {
+		return fmt.Errorf("no se encontró la app a actualizar (%s): %w", dst, err)
+	}
+	if !fi.Mode().IsRegular() {
+		return fmt.Errorf("destino no válido para actualizar: %s", dst)
+	}
+	if filepath.Clean(src) == filepath.Clean(dst) {
+		return errors.New("el origen y el destino de la actualización son el mismo archivo")
+	}
+	return nil
+}
+
+func applyHelper(src, dst string, attempts int, delay time.Duration) error {
+	if _, err := os.Stat(dst); err != nil {
+		return fmt.Errorf("no se encontró la app a actualizar (%s): %w", dst, err)
+	}
+	os.Remove(dst + ".old")
+	var err error
+	for i := 0; i < attempts; i++ {
+		if err = ReplaceFile(src, dst, true); err == nil {
+			return nil
+		}
+		if i < attempts-1 {
+			time.Sleep(delay)
+		}
+	}
+	return err
+}
+
+// Relaunch lanza la versión nueva sin esperar. Debe llamarse tras Apply. Se ejecuta siempre con los
+// permisos de la app actual (sin elevar).
 func (s *Staged) Relaunch() error {
 	var cmd *exec.Cmd
 	switch s.Plan.Mode {
 	case ModeDarwinApp:
 		cmd = exec.Command("open", "-n", s.Plan.AppPath)
-	case ModeWindowsInstaller:
-		// Se espera 2 s a que esta app cierre, se ejecuta el instalador silencioso con elevación (UAC)
-		// y después se abre la app (aunque se cancele el UAC, para no dejar al usuario sin app).
-		script := "Start-Sleep -Seconds 2; try { Start-Process -FilePath " + psQuote(s.Path) +
-			" -ArgumentList '/S' -Verb RunAs -Wait } catch {}; Start-Process -FilePath " + psQuote(s.Plan.ExePath)
-		cmd = exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script)
 	default:
 		cmd = exec.Command(s.Plan.ExePath)
 		cmd.Dir = filepath.Dir(s.Plan.ExePath)
 	}
+	procutil.HideWindow(cmd)
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("no se pudo relanzar la aplicación: %w", err)
 	}

@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"dbmanager/internal/procutil"
 	pkcs12 "software.sslmate.com/src/go-pkcs12"
 )
 
@@ -389,7 +390,9 @@ func isKeytool(p string) bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return exec.CommandContext(ctx, p, "-help").Run() == nil
+	cmd := exec.CommandContext(ctx, p, "-help")
+	procutil.HideWindow(cmd)
+	return cmd.Run() == nil
 }
 
 func keytoolName() string {
@@ -441,6 +444,7 @@ func runKeytool(ctx context.Context, kt, p12, password, alias string, chainLen i
 	defer cancel()
 	cmd := exec.CommandContext(cctx, kt, "-J-Duser.language=en", "-J-Duser.country=US", "-list", "-v", "-keystore", p12,
 		"-storetype", "PKCS12", "-storepass:env", "DBM_P12_PASS")
+	procutil.HideWindow(cmd)
 	cmd.Env = append(os.Environ(), "DBM_P12_PASS="+password)
 	var buf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &buf, &buf

@@ -3,6 +3,7 @@
 package sftp
 
 import (
+	"dbmanager/internal/procutil"
 	"os/exec"
 	"os/user"
 )
@@ -14,5 +15,7 @@ func restrictFile(path string) {
 	if err != nil {
 		return
 	}
-	exec.Command("icacls", path, "/inheritance:r", "/grant:r", u.Username+":F").Run()
+	cmd := exec.Command("icacls", path, "/inheritance:r", "/grant:r", u.Username+":F")
+	procutil.HideWindow(cmd)
+	cmd.Run()
 }

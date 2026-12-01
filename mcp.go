@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"dbmanager/internal/procutil"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -153,7 +155,7 @@ func mcpProbe(exe string) McpTestResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	cmd := exec.Command(exe, "mcp")
-	hideWindow(cmd)
+	procutil.HideWindow(cmd)
 	client := mcp.NewClient(&mcp.Implementation{Name: "andres-tools-selftest", Version: "1"}, nil)
 	cs, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 	if err != nil {

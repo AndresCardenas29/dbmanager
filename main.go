@@ -18,6 +18,11 @@ func main() {
 		os.Exit(runMcpStdio())
 	}
 
+	// Modo ayudante de actualización (Windows, elevado): sin ventana ni Wails.
+	if dst, result, ok := parseApplyUpdateArgs(os.Args); ok {
+		os.Exit(runApplyUpdate(dst, result))
+	}
+
 	// Create an instance of the app structure
 	app := NewApp()
 

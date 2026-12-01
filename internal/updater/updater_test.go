@@ -17,6 +17,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestVersions(t *testing.T) {
@@ -211,7 +212,7 @@ func TestPlanFor(t *testing.T) {
 	if p := PlanFor("windows", "amd64", exe); p.Mode != ModeWindowsPortable || p.AssetName != AssetWindowsExe {
 		t.Fatalf("%+v", p)
 	}
-	if p := PlanFor("windows", "amd64", filepath.Join(dir, "noexiste", "a.exe")); p.Mode != ModeWindowsInstaller || p.AssetName != AssetWindowsInstaller || !p.CanInstall {
+	if p := PlanFor("windows", "amd64", filepath.Join(dir, "noexiste", "a.exe")); p.Mode != ModeWindowsPortable || p.AssetName != AssetWindowsExe || !p.CanInstall || !p.Elevate || p.Note != "Windows pedirá permiso de administrador para reemplazar la app." {
 		t.Fatalf("%+v", p)
 	}
 	if PlanFor("darwin", "arm64", exe).CanInstall {
@@ -356,5 +357,76 @@ func TestPrepareDarwin(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(exe); string(b) != "NEW" {
 		t.Fatalf("%q", b)
+	}
+}
+
+func TestApplyHelper(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "new.exe")
+	dst := filepath.Join(dir, "app.exe")
+	os.WriteFile(src, []byte("NEW"), 0o755)
+	os.WriteFile(dst, []byte("OLD"), 0o755)
+	os.WriteFile(dst+".old", []byte("STALE"), 0o755)
+	if err := ApplyHelper(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(dst); string(b) != "NEW" {
+		t.Fatalf("dst=%q", b)
+	}
+	if b, _ := os.ReadFile(dst + ".old"); string(b) != "OLD" {
+		t.Fatalf("old=%q", b)
+	}
+	if err := verifySameFile(src, dst); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestApplyHelperMissingDst(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "new.exe")
+	os.WriteFile(src, []byte("NEW"), 0o755)
+	if err := applyHelper(src, filepath.Join(dir, "nada.exe"), 2, time.Millisecond); err == nil {
+		t.Fatal("se esperaba error con destino inexistente")
+	}
+}
+
+func TestApplyHelperKeepsDstOnFailure(t *testing.T) {
+	dir := t.TempDir()
+	dst := filepath.Join(dir, "app.exe")
+	os.WriteFile(dst, []byte("OLD"), 0o755)
+	if err := applyHelper(filepath.Join(dir, "falta.exe"), dst, 2, time.Millisecond); err == nil {
+		t.Fatal("se esperaba error con origen inexistente")
+	}
+	if b, _ := os.ReadFile(dst); string(b) != "OLD" {
+		t.Fatalf("dst alterado: %q", b)
+	}
+	if _, err := os.Stat(dst + ".new"); err == nil {
+		t.Fatal("quedó .new")
+	}
+}
+
+func TestVerifySameFileDetectsOld(t *testing.T) {
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a"), filepath.Join(dir, "b")
+	os.WriteFile(a, []byte("NEW"), 0o644)
+	os.WriteFile(b, []byte("OLD"), 0o644)
+	if err := verifySameFile(a, b); err == nil {
+		t.Fatal("debía detectar que sigue la versión vieja")
+	}
+}
+
+func TestApplyHelperRejectsBadDst(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "new.exe")
+	os.WriteFile(src, []byte("NEW"), 0o755)
+	txt := filepath.Join(dir, "datos.txt")
+	os.WriteFile(txt, []byte("X"), 0o644)
+	for _, dst := range []string{txt, "app.exe", dir + ".exe", src} {
+		if err := ApplyHelper(src, dst); err == nil {
+			t.Fatalf("debía rechazar %q", dst)
+		}
+	}
+	if b, _ := os.ReadFile(txt); string(b) != "X" {
+		t.Fatal("alteró el archivo")
 	}
 }

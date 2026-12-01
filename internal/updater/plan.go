@@ -10,18 +10,16 @@ import (
 
 // Modos de instalación.
 const (
-	ModeLinuxBinary      = "linux-binary"
-	ModeDarwinApp        = "darwin-app"
-	ModeWindowsPortable  = "windows-portable"
-	ModeWindowsInstaller = "windows-installer"
+	ModeLinuxBinary     = "linux-binary"
+	ModeDarwinApp       = "darwin-app"
+	ModeWindowsPortable = "windows-portable" // reemplazo del .exe en su sitio (con elevación si hace falta)
 )
 
 // Nombres de los assets que produce el CI.
 const (
-	AssetWindowsExe       = "andres-tools-windows-amd64.exe"
-	AssetWindowsInstaller = "andres-tools-windows-amd64-installer.exe"
-	AssetDarwinZip        = "andres-tools-macos-universal.zip"
-	AssetLinuxTarGz       = "andres-tools-linux-amd64.tar.gz"
+	AssetWindowsExe = "andres-tools-windows-amd64.exe"
+	AssetDarwinZip  = "andres-tools-macos-universal.zip"
+	AssetLinuxTarGz = "andres-tools-linux-amd64.tar.gz"
 )
 
 // Plan describe cómo se actualizaría esta instalación.
@@ -32,6 +30,7 @@ type Plan struct {
 	CanInstall bool
 	ExePath    string // ejecutable en uso (symlinks resueltos)
 	AppPath    string // darwin: ruta del .app
+	Elevate    bool   // windows: la carpeta no es escribible; el reemplazo lo hace un ayudante con permiso de administrador
 }
 
 // DirWritable indica si se puede crear un archivo en dir.
@@ -90,11 +89,10 @@ func PlanFor(goos, goarch, exePath string) Plan {
 		}
 		p.CanInstall = true
 	case "windows":
-		if DirWritable(filepath.Dir(p.ExePath)) {
-			p.Mode, p.AssetName = ModeWindowsPortable, AssetWindowsExe
-		} else {
-			p.Mode, p.AssetName = ModeWindowsInstaller, AssetWindowsInstaller
-			p.Note = "Se ejecutará el instalador y Windows pedirá permisos de administrador."
+		p.Mode, p.AssetName = ModeWindowsPortable, AssetWindowsExe
+		if !DirWritable(filepath.Dir(p.ExePath)) {
+			p.Elevate = true
+			p.Note = "Windows pedirá permiso de administrador para reemplazar la app."
 		}
 		p.CanInstall = true
 	default:
@@ -106,7 +104,7 @@ func PlanFor(goos, goarch, exePath string) Plan {
 // Staged es una actualización descargada, verificada y lista para aplicar.
 type Staged struct {
 	Plan    Plan
-	Path    string // linux/windows: ejecutable nuevo; darwin: .app nuevo; instalador: el instalador
+	Path    string // linux/windows: ejecutable nuevo; darwin: .app nuevo
 	cleanup []string
 }
 

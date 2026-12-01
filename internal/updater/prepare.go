@@ -62,7 +62,7 @@ func (c *Client) Prepare(ctx context.Context, rel Release, plan Plan, progress f
 	progress(88, "Verificado. Preparando…")
 
 	switch plan.Mode {
-	case ModeWindowsPortable, ModeWindowsInstaller:
+	case ModeWindowsPortable:
 		st.Path = dl
 	case ModeLinuxBinary:
 		out := filepath.Join(work, "extract")

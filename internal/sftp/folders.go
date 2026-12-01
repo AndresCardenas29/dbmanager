@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"dbmanager/internal/dockerx"
+	"dbmanager/internal/procutil"
 	"dbmanager/internal/store"
 )
 
@@ -335,6 +336,7 @@ func launchExplorer(path string) error {
 	default:
 		cmd = exec.Command("xdg-open", path)
 	}
+	procutil.HideWindow(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
