@@ -15,7 +15,7 @@ import SftpServicePage from './pages/sftp/SftpServicePage'
 import CertP12Page from './pages/cert/CertP12Page'
 import CertVerifyPage from './pages/cert/CertVerifyPage'
 import CertDevPage from './pages/cert/CertDevPage'
-import UpdatePrompt from './components/UpdateParts'
+import UpdatePrompt, {UpdatedNotice} from './components/UpdateParts'
 import CertHistoryPage from './pages/cert/CertHistoryPage'
 
 function Router() {
@@ -50,6 +50,7 @@ export default function App() {
           </main>
         </div>
         <UpdatePrompt/>
+        <UpdatedNotice/>
       </AppProvider>
     </ToastProvider>
   )

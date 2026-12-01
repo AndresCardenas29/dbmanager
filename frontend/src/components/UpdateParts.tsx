@@ -1,6 +1,6 @@
-import {useState} from 'react'
-import {Download, ExternalLink} from 'lucide-react'
-import {errMsg} from '../api'
+import {useEffect, useState} from 'react'
+import {CheckCircle2, Download, ExternalLink} from 'lucide-react'
+import {api, errMsg} from '../api'
 import {apiUpdate, type UpdateInfo} from '../api/update'
 import {useProgress} from '../hooks/useProgress'
 import {BrowserOpenURL} from '../../wailsjs/runtime/runtime'
@@ -86,6 +86,40 @@ export default function UpdatePrompt() {
           </button>
         )}
         <UpdateInstaller info={info} onBusyChange={setBusy}/>
+      </div>
+    </Modal>
+  )
+}
+
+const settingLastRunVersion = 'lastRunVersion'
+let updatedCheckDone = false
+
+/** Al abrir la primera vez después de actualizar, confirma la versión nueva. Sin red: compara con la última versión ejecutada. */
+export function UpdatedNotice() {
+  const {appVersion} = useApp()
+  const [from, setFrom] = useState('')
+  useEffect(() => {
+    if (!appVersion || appVersion === 'dev' || appVersion.includes('-') || updatedCheckDone) return
+    updatedCheckDone = true
+    void (async () => {
+      try {
+        const prev = (await api.getSettings())[settingLastRunVersion] ?? ''
+        if (prev && prev !== appVersion) setFrom(prev)
+        if (prev !== appVersion) await api.setSetting(settingLastRunVersion, appVersion)
+      } catch { /* sin aviso si no se puede leer o guardar el ajuste */ }
+    })()
+  }, [appVersion])
+  if (!from) return null
+  const notesUrl = `https://github.com/AndresCardenas29/dbmanager/releases/tag/v${appVersion}`
+  return (
+    <Modal title="Actualización completada" onClose={() => setFrom('')}
+      footer={<>
+        <Button icon={<ExternalLink size={15}/>} onClick={() => openExternal(notesUrl)}>Ver novedades</Button>
+        <Button variant="primary" onClick={() => setFrom('')}>Entendido</Button>
+      </>}>
+      <div className="flex items-start gap-3">
+        <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-emerald-500" aria-hidden/>
+        <p>Andres Tools se actualizó de la versión <b>{from}</b> a la <b>{appVersion}</b>.</p>
       </div>
     </Modal>
   )
